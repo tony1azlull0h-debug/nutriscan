@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NutriScan — Calorie & Nutrient Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a40;
+    --accent: #7c6af7;
+    --accent2: #f7a26a;
+    --accent3: #6af7b8;
+    --danger: #f76a6a;
+    --warn: #f7d96a;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #setup-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 2rem;
+    background: radial-gradient(ellipse at 30% 20%, #1a1040 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 80%, #0d2520 0%, transparent 60%), var(--bg);
+  }
+  .setup-box {
+    width: 100%; max-width: 540px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 24px; padding: 2.5rem;
+    animation: fadeUp .5s ease;
+  }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+  .setup-logo { font-family: var(--font-head); font-size: 2rem; font-weight: 800; letter-spacing: -1px; margin-bottom: .25rem; }
+  .setup-logo span { color: var(--accent); }
+  .setup-sub { color: var(--muted); font-size: .8rem; margin-bottom: 2rem; }
+  .step { display: none; }
+  .step.active { display: block; animation: fadeUp .3s ease; }
+  .step-label { font-family: var(--font-head); font-size: .7rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 1.2rem; }
+  .step h2 { font-family: var(--font-head); font-size: 1.4rem; font-weight: 700; margin-bottom: 1.5rem; line-height: 1.3; }
+  .goal-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .75rem; margin-bottom: 1.5rem; }
+  .goal-btn { background: var(--surface); border: 2px solid var(--border); border-radius: 14px; padding: 1rem .75rem; cursor: pointer; transition: all .2s; text-align: center; color: var(--text); font-family: var(--font-mono); font-size: .75rem; }
+  .goal-btn:hover { border-color: var(--accent); }
+  .goal-btn.selected { border-color: var(--accent); background: rgba(124,106,247,.15); }
+  .goal-btn .icon { font-size: 1.6rem; margin-bottom: .4rem; display: block; }
+  .goal-btn .label { font-family: var(--font-head); font-size: .85rem; font-weight: 700; margin-bottom: .2rem; }
+  .goal-btn .desc { color: var(--muted); font-size: .7rem; }
+  .field { margin-bottom: 1.1rem; }
+  .field label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: .4rem; letter-spacing: .5px; }
+  .field input, .field select { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: var(--font-mono); font-size: .9rem; padding: .65rem .9rem; outline: none; transition: border-color .2s; appearance: none; }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select option { background: var(--surface); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .btn-next { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 12px; padding: .85rem; font-family: var(--font-head); font-size: 1rem; font-weight: 700; cursor: pointer; transition: opacity .2s, transform .1s; margin-top: .5rem; }
+  .btn-next:hover { opacity: .9; }
+  .btn-next:active { transform: scale(.98); }
+
+  #app-screen { display: none; min-height: 100vh; padding-bottom: 5rem; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .app-logo { font-family: var(--font-head); font-size: 1.3rem; font-weight: 800; letter-spacing: -1px; }
+  .app-logo span { color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: .75rem; }
+  .date-chip { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: .35rem .9rem; font-size: .72rem; color: var(--muted); }
+  .reset-btn { background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); padding: .35rem .7rem; font-family: var(--font-mono); font-size: .72rem; cursor: pointer; transition: all .2s; }
+  .reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+  .main-grid { display: grid; grid-template-columns: 360px 1fr; gap: 1.5rem; max-width: 1100px; margin: 1.5rem auto; padding: 0 1.5rem; }
+  .left-panel { display: flex; flex-direction: column; gap: 1.2rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 1.4rem; }
+  .card-title { font-family: var(--font-head); font-size: .7rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 1.1rem; }
+  .calorie-ring-wrap { display: flex; align-items: center; gap: 1.2rem; }
+  .ring-svg { flex-shrink: 0; }
+  .ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+  .ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .6s cubic-bezier(.4,0,.2,1), stroke .3s; }
+  .ring-text-val { font-family: var(--font-head); font-size: 1.5rem; font-weight: 800; fill: var(--text); }
+  .ring-text-label { font-family: var(--font-mono); font-size: .55rem; fill: var(--muted); }
+  .ring-stats { flex: 1; }
+  .ring-stat { margin-bottom: .6rem; }
+  .ring-stat .rs-label { font-size: .7rem; color: var(--muted); margin-bottom: .15rem; }
+  .ring-stat .rs-val { font-family: var(--font-head); font-size: 1rem; font-weight: 700; }
+  .rs-val .rs-unit { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); font-weight: 400; }
+  .limit-banner { display: none; background: rgba(247,106,106,.12); border: 1px solid var(--danger); border-radius: 10px; padding: .7rem 1rem; font-size: .8rem; color: var(--danger); margin-top: .8rem; text-align: center; font-family: var(--font-head); font-weight: 700; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+  .nutrient-bar { margin-bottom: .9rem; }
+  .nb-header { display: flex; justify-content: space-between; margin-bottom: .3rem; font-size: .72rem; }
+  .nb-name { color: var(--text); }
+  .nb-val { color: var(--muted); }
+  .nb-track { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .nb-fill { height: 100%; border-radius: 3px; transition: width .5s ease; }
+  .goal-card-inner { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .mini-goal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .9rem; }
+  .mgc-icon { font-size: 1.4rem; margin-bottom: .3rem; }
+  .mgc-title { font-family: var(--font-head); font-size: .75rem; font-weight: 700; margin-bottom: .2rem; }
+  .mgc-cal { font-family: var(--font-head); font-size: 1.1rem; font-weight: 800; color: var(--accent); }
+  .mgc-sub { font-size: .65rem; color: var(--muted); margin-top: .2rem; }
+  .right-panel { display: flex; flex-direction: column; }
+  .chat-window { background: var(--card); border: 1px solid var(--border); border-radius: 18px; display: flex; flex-direction: column; height: 600px; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 1.2rem; display: flex; flex-direction: column; gap: .8rem; scroll-behavior: smooth; }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .msg { max-width: 82%; padding: .75rem 1rem; border-radius: 14px; font-size: .82rem; line-height: 1.5; animation: fadeUp .25s ease; }
+  .msg.bot { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.user { background: var(--accent); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.system { background: rgba(124,106,247,.08); border: 1px solid rgba(124,106,247,.25); color: var(--accent); font-size: .75rem; align-self: center; text-align: center; border-radius: 20px; padding: .4rem 1rem; max-width: 100%; font-family: var(--font-head); font-weight: 600; }
+  .msg.warning { background: rgba(247,106,106,.1); border: 1px solid rgba(247,106,106,.3); color: var(--danger); align-self: center; text-align: center; border-radius: 20px; padding: .5rem 1.2rem; max-width: 100%; font-family: var(--font-head); font-weight: 700; font-size: .8rem; }
+  .nutr-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: .75rem; margin-top: .5rem; font-size: .78rem; }
+  .nutr-card-title { font-family: var(--font-head); font-weight: 700; font-size: .9rem; margin-bottom: .6rem; }
+  .nutr-row { display: flex; justify-content: space-between; padding: .2rem 0; border-bottom: 1px solid var(--border); }
+  .nutr-row:last-child { border-bottom: none; }
+  .nutr-row .k { color: var(--muted); }
+  .nutr-row .v { font-weight: 500; color: var(--text); }
+  .nutr-row .v.cal { color: var(--accent2); }
+  .add-btns { display: flex; gap: .5rem; margin-top: .75rem; }
+  .add-btn { flex: 1; padding: .45rem; border-radius: 8px; border: 1px solid var(--border); font-family: var(--font-head); font-size: .72rem; font-weight: 700; cursor: pointer; transition: all .2s; background: var(--surface); color: var(--text); }
+  .add-btn.consume { background: rgba(106,247,184,.15); border-color: var(--accent3); color: var(--accent3); }
+  .add-btn.consume:hover { background: rgba(106,247,184,.25); }
+  .add-btn.curious { background: rgba(247,162,106,.1); border-color: var(--accent2); color: var(--accent2); }
+  .add-btn.curious:hover { background: rgba(247,162,106,.2); }
+  .chat-input-wrap { border-top: 1px solid var(--border); padding: 1rem 1.2rem; display: flex; gap: .75rem; align-items: center; }
+  #chat-input { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .65rem 1rem; color: var(--text); font-family: var(--font-mono); font-size: .85rem; outline: none; transition: border-color .2s; }
+  #chat-input:focus { border-color: var(--accent); }
+  .send-btn { background: var(--accent); border: none; border-radius: 12px; width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .2s, transform .1s; color: #fff; font-size: 1.1rem; }
+  .send-btn:hover { opacity: .85; }
+  .send-btn:active { transform: scale(.93); }
+  .typing { align-self: flex-start; padding: .6rem 1rem; }
+  .typing-dots span { display: inline-block; width: 6px; height: 6px; background: var(--muted); border-radius: 50%; margin: 0 2px; animation: bounce .9s infinite; }
+  .typing-dots span:nth-child(2) { animation-delay: .2s; }
+  .typing-dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+  .log-list { display: flex; flex-direction: column; gap: .5rem; max-height: 200px; overflow-y: auto; }
+  .log-item { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .55rem .9rem; font-size: .75rem; }
+  .log-item .li-name { font-family: var(--font-head); font-weight: 600; }
+  .log-item .li-meta { color: var(--muted); font-size: .7rem; margin-top: .1rem; }
+  .log-item .li-cal { font-family: var(--font-head); font-weight: 800; color: var(--accent2); font-size: .9rem; }
+  .log-empty { color: var(--muted); font-size: .78rem; text-align: center; padding: 1rem 0; }
+  @media (max-width: 760px) { .main-grid { grid-template-columns: 1fr; } .goal-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="setup-screen">
+  <div class="setup-box">
+    <div class="setup-logo">Nutri<span>Scan</span></div>
+    <div class="setup-sub">Your personal calorie & nutrition intelligence</div>
+
+    <div class="step active" id="step-1">
+      <div class="step-label">Step 1 / 3</div>
+      <h2>What's your fitness goal?</h2>
+      <div class="goal-grid">
+        <div class="goal-btn" data-goal="lose" onclick="selectGoal(this)"><span class="icon">🔥</span><div class="label">Lose Fat</div><div class="desc">Caloric deficit</div></div>
+        <div class="goal-btn" data-goal="maintain" onclick="selectGoal(this)"><span class="icon">⚖️</span><div class="label">Maintain</div><div class="desc">Stay balanced</div></div>
+        <div class="goal-btn" data-goal="gain" onclick="selectGoal(this)"><span class="icon">💪</span><div class="label">Gain Muscle</div><div class="desc">Caloric surplus</div></div>
+      </div>
+      <button class="btn-next" onclick="goStep(2)">Continue →</button>
+    </div>
+
+    <div class="step" id="step-2">
+      <div class="step-label">Step 2 / 3</div>
+      <h2>Tell us about yourself</h2>
+      <div class="row2">
+        <div class="field"><label>Age</label><input type="number" id="s-age" placeholder="25" min="10" max="100"/></div>
+        <div class="field"><label>Gender</label><select id="s-gender"><option value="male">Male</option><option value="female">Female</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Weight (kg)</label><input type="number" id="s-weight" placeholder="70" min="30" max="300"/></div>
+        <div class="field"><label>Height (cm)</label><input type="number" id="s-height" placeholder="175" min="100" max="250"/></div>
+      </div>
+      <div class="field"><label>Activity Level</label>
+        <select id="s-activity">
+          <option value="1.2">Sedentary (desk job, no exercise)</option>
+          <option value="1.375">Lightly active (1-3 days/week)</option>
+          <option value="1.55" selected>Moderately active (3-5 days/week)</option>
+          <option value="1.725">Very active (6-7 days/week)</option>
+          <option value="1.9">Extra active (athlete / physical job)</option>
+        </select>
+      </div>
+      <button class="btn-next" onclick="goStep(3)">Continue →</button>
+    </div>
+
+    <div class="step" id="step-3">
+      <div class="step-label">Step 3 / 3</div>
+      <h2>Set your daily calorie limit</h2>
+      <p style="color:var(--muted);font-size:.8rem;margin-bottom:1.2rem;">We calculated a recommended target — adjust if you want.</p>
+      <div class="field"><label>Daily Calorie Limit (kcal)</label><input type="number" id="s-limit" placeholder="2000" min="800" max="5000"/></div>
+      <div id="calc-preview" style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;font-size:.8rem;margin-bottom:1.2rem;line-height:1.8;"></div>
+      <button class="btn-next" onclick="startApp()">🚀 Start Tracking</button>
+    </div>
+  </div>
+</div>
+
+<div id="app-screen">
+  <header>
+    <div class="app-logo">Nutri<span>Scan</span></div>
+    <div class="header-right">
+      <div class="date-chip" id="date-chip"></div>
+      <button class="reset-btn" onclick="resetLog()">↺ Reset Log</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <div class="left-panel">
+      <div class="card">
+        <div class="card-title">Daily Calories</div>
+        <div class="calorie-ring-wrap">
+          <svg class="ring-svg" width="110" height="110" viewBox="0 0 110 110">
+            <circle class="ring-bg" cx="55" cy="55" r="46"/>
+            <circle class="ring-fill" id="calRing" cx="55" cy="55" r="46" stroke-dasharray="289" stroke-dashoffset="289" stroke="var(--accent)"/>
+            <text class="ring-text-val" x="55" y="51" text-anchor="middle" dominant-baseline="middle" id="ringVal">0</text>
+            <text class="ring-text-label" x="55" y="65" text-anchor="middle" id="ringLabel">/ 2000 kcal</text>
+          </svg>
+          <div class="ring-stats">
+            <div class="ring-stat"><div class="rs-label">Consumed</div><div class="rs-val" id="stat-consumed">0 <span class="rs-unit">kcal</span></div></div>
+            <div class="ring-stat"><div class="rs-label">Remaining</div><div class="rs-val" id="stat-remaining">— <span class="rs-unit">kcal</span></div></div>
+            <div class="ring-stat"><div class="rs-label">Limit</div><div class="rs-val" id="stat-limit">— <span class="rs-unit">kcal</span></div></div>
+          </div>
+        </div>
+        <div class="limit-banner" id="limit-banner">🚨 Daily calorie limit reached!</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Nutrients Consumed</div>
+        <div id="nutrient-bars"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Weight Change Targets</div>
+        <div class="goal-card-inner">
+          <div class="mini-goal-card"><div class="mgc-icon">📉</div><div class="mgc-title">Lose 5 kg</div><div class="mgc-cal" id="lose-cal">—</div><div class="mgc-sub">kcal/day target</div></div>
+          <div class="mini-goal-card"><div class="mgc-icon">📈</div><div class="mgc-title">Gain 5 kg</div><div class="mgc-cal" id="gain-cal">—</div><div class="mgc-sub">kcal/day target</div></div>
+        </div>
+        <p style="font-size:.68rem;color:var(--muted);margin-top:.8rem;line-height:1.5;">Based on ±500 kcal/day deficit or surplus (~0.5 kg/week). 5 kg takes ~10 weeks.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Consumed Today</div>
+        <div class="log-list" id="log-list"><div class="log-empty">No food logged yet</div></div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="chat-window">
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-input-wrap">
+          <input id="chat-input" type="text" placeholder="e.g. 200g chicken breast, 1 banana…" onkeydown="if(event.key==='Enter')sendMessage()"/>
+          <button class="send-btn" onclick="sendMessage()">↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─────────────────────────────────────────────
+  // 🔧 CHANGE THIS to your deployed backend URL
+  // e.g. "https://nutriscan-api.railway.app"
+  // For local testing use "http://localhost:3001"
+  // ─────────────────────────────────────────────
+  const BACKEND_URL = "http://localhost:3001";
+
+  let userProfile = {};
+  let dailyLimit = 2000;
+  let consumed = { calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0, sugar: 0, sodium: 0 };
+  let logItems = [];
+  let tdee = 2000;
+
+  const NUTRIENTS = [
+    { key: 'protein', label: 'Protein',  unit: 'g',  color: '#7c6af7', max: null },
+    { key: 'carbs',   label: 'Carbs',    unit: 'g',  color: '#f7a26a', max: null },
+    { key: 'fats',    label: 'Fats',     unit: 'g',  color: '#6af7b8', max: null },
+    { key: 'fiber',   label: 'Fiber',    unit: 'g',  color: '#f7d96a', max: 38 },
+    { key: 'sugar',   label: 'Sugar',    unit: 'g',  color: '#f76a6a', max: 50 },
+    { key: 'sodium',  label: 'Sodium',   unit: 'mg', color: '#a26af7', max: 2300 },
+  ];
+
+  function selectGoal(el) {
+    document.querySelectorAll('.goal-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    userProfile.goal = el.dataset.goal;
+  }
+
+  function goStep(n) {
+    if (n === 2 && !userProfile.goal) { alert('Please select a goal first!'); return; }
+    if (n === 3) {
+      const age = +document.getElementById('s-age').value;
+      const gender = document.getElementById('s-gender').value;
+      const weight = +document.getElementById('s-weight').value;
+      const height = +document.getElementById('s-height').value;
+      const activity = +document.getElementById('s-activity').value;
+      if (!age || !weight || !height) { alert('Please fill all fields!'); return; }
+      userProfile = { ...userProfile, age, gender, weight, height, activity };
+      let bmr = gender === 'male' ? 10*weight + 6.25*height - 5*age + 5 : 10*weight + 6.25*height - 5*age - 161;
+      tdee = Math.round(bmr * activity);
+      let recommended = tdee;
+      if (userProfile.goal === 'lose') recommended = tdee - 500;
+      if (userProfile.goal === 'gain') recommended = tdee + 300;
+      document.getElementById('s-limit').value = recommended;
+      document.getElementById('calc-preview').innerHTML = `
+        <b style="color:var(--text)">Your stats:</b><br>
+        BMR: <b>${Math.round(bmr)} kcal</b> &nbsp;|&nbsp; TDEE: <b>${tdee} kcal</b><br>
+        Recommended: <b style="color:var(--accent)">${recommended} kcal/day</b><br>
+        <span style="color:var(--muted);font-size:.75rem">Lose 5kg: ${tdee-500} kcal/day &nbsp;|&nbsp; Gain 5kg: ${tdee+500} kcal/day</span>`;
+    }
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-' + n).classList.add('active');
+  }
+
+  function startApp() {
+    const limitVal = +document.getElementById('s-limit').value;
+    if (!limitVal) { alert('Please set a calorie limit!'); return; }
+    dailyLimit = limitVal;
+    NUTRIENTS.find(n=>n.key==='protein').max = Math.round(dailyLimit * 0.30 / 4);
+    NUTRIENTS.find(n=>n.key==='carbs').max   = Math.round(dailyLimit * 0.45 / 4);
+    NUTRIENTS.find(n=>n.key==='fats').max    = Math.round(dailyLimit * 0.25 / 9);
+
+    // Save profile to localStorage
+    localStorage.setItem('nutriscan_profile', JSON.stringify({ ...userProfile, dailyLimit, tdee }));
+
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    document.getElementById('date-chip').textContent = new Date().toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+    document.getElementById('lose-cal').textContent = (tdee - 500) + ' kcal';
+    document.getElementById('gain-cal').textContent = (tdee + 500) + ' kcal';
+    updateUI(); buildNutrientBars();
+
+    setTimeout(() => {
+      addMsg('bot', `Hey! 👋 I'm your NutriScan assistant. Your daily limit is <b>${dailyLimit} kcal</b>.<br><br>
+      Ask me anything like:<br>
+      <i>"100g oatmeal"</i> · <i>"2 boiled eggs"</i> · <i>"300g grilled salmon"</i><br><br>
+      Choose <b>Log as Consumed</b> to track it, or <b>Just Curious</b> to browse only.`);
+    }, 300);
+  }
+
+  let pendingNutrients = null;
+
+  async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    addMsg('user', text);
+    showTyping();
+    try {
+      // ── Calls YOUR backend, which calls Anthropic ──
+      const res = await fetch(`${BACKEND_URL}/api/nutrition`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ food: text })
+      });
+      removeTyping();
+      if (!res.ok) { addMsg('bot', 'Server error. Make sure your backend is running.'); return; }
+      const nutr = await res.json();
+      pendingNutrients = nutr;
+      showNutrientCard(nutr);
+    } catch(e) {
+      removeTyping();
+      addMsg('bot', '❌ Could not reach the backend. Is your server running?<br><small style="color:var(--muted)">Check BACKEND_URL in the HTML file.</small>');
+    }
+  }
+
+  function showNutrientCard(n) {
+    const card = `
+      <div class="nutr-card">
+        <div class="nutr-card-title">🍽 ${n.food}</div>
+        <div class="nutr-row"><span class="k">Calories</span><span class="v cal">${n.calories} kcal</span></div>
+        <div class="nutr-row"><span class="k">Protein</span><span class="v">${n.protein}g</span></div>
+        <div class="nutr-row"><span class="k">Carbohydrates</span><span class="v">${n.carbs}g</span></div>
+        <div class="nutr-row"><span class="k">Fats</span><span class="v">${n.fats}g</span></div>
+        <div class="nutr-row"><span class="k">Fiber</span><span class="v">${n.fiber}g</span></div>
+        <div class="nutr-row"><span class="k">Sugar</span><span class="v">${n.sugar}g</span></div>
+        <div class="nutr-row"><span class="k">Sodium</span><span class="v">${n.sodium}mg</span></div>
+        ${n.note ? `<div style="font-size:.7rem;color:var(--muted);margin-top:.5rem;">💡 ${n.note}</div>` : ''}
+        <div class="add-btns">
+          <button class="add-btn consume" onclick="logFood(true)">✅ Log as Consumed</button>
+          <button class="add-btn curious" onclick="logFood(false)">👁 Just Curious</button>
+        </div>
+      </div>`;
+    const el = document.createElement('div');
+    el.className = 'msg bot';
+    el.innerHTML = card;
+    document.getElementById('chat-messages').appendChild(el);
+    scrollChat();
+  }
+
+  function logFood(consume) {
+    if (!pendingNutrients) return;
+    const n = pendingNutrients;
+    document.querySelectorAll('.add-btns').forEach(b => b.remove());
+    if (consume) {
+      consumed.calories += n.calories; consumed.protein += n.protein;
+      consumed.carbs += n.carbs; consumed.fats += n.fats;
+      consumed.fiber += n.fiber; consumed.sugar += n.sugar; consumed.sodium += n.sodium;
+      logItems.push({ name: n.food, calories: n.calories, protein: n.protein, carbs: n.carbs, fats: n.fats });
+      updateUI(); updateLog(); buildNutrientBars();
+      if (consumed.calories >= dailyLimit) {
+        addMsg('warning', `🚨 You've hit your daily limit of ${dailyLimit} kcal!`);
+        document.getElementById('limit-banner').style.display = 'block';
+      } else {
+        addMsg('system', `✅ Logged! ${n.calories} kcal added. ${dailyLimit - consumed.calories} kcal remaining.`);
+      }
+    } else {
+      addMsg('system', `👁 Just browsing — nothing logged.`);
+    }
+    pendingNutrients = null;
+  }
+
+  function updateUI() {
+    const pct = Math.min(consumed.calories / dailyLimit, 1);
+    const offset = 289 - pct * 289;
+    const ring = document.getElementById('calRing');
+    ring.style.strokeDashoffset = offset;
+    ring.style.stroke = pct >= 1 ? 'var(--danger)' : pct >= 0.8 ? 'var(--warn)' : 'var(--accent)';
+    document.getElementById('ringVal').textContent = consumed.calories;
+    document.getElementById('ringLabel').textContent = `/ ${dailyLimit} kcal`;
+    document.getElementById('stat-consumed').innerHTML = `${consumed.calories} <span class="rs-unit">kcal</span>`;
+    document.getElementById('stat-remaining').innerHTML = `${Math.max(dailyLimit - consumed.calories, 0)} <span class="rs-unit">kcal</span>`;
+    document.getElementById('stat-limit').innerHTML = `${dailyLimit} <span class="rs-unit">kcal</span>`;
+  }
+
+  function buildNutrientBars() {
+    const container = document.getElementById('nutrient-bars');
+    container.innerHTML = '';
+    NUTRIENTS.forEach(n => {
+      const val = consumed[n.key];
+      const max = n.max || 100;
+      const pct = Math.min((val / max) * 100, 100);
+      container.innerHTML += `
+        <div class="nutrient-bar">
+          <div class="nb-header"><span class="nb-name">${n.label}</span><span class="nb-val">${val}${n.unit} / ${max}${n.unit}</span></div>
+          <div class="nb-track"><div class="nb-fill" style="width:${pct}%;background:${n.color};"></div></div>
+        </div>`;
+    });
+  }
+
+  function updateLog() {
+    const list = document.getElementById('log-list');
+    if (!logItems.length) { list.innerHTML = '<div class="log-empty">No food logged yet</div>'; return; }
+    list.innerHTML = logItems.slice().reverse().map(item => `
+      <div class="log-item">
+        <div><div class="li-name">${item.name}</div><div class="li-meta">P: ${item.protein}g · C: ${item.carbs}g · F: ${item.fats}g</div></div>
+        <div class="li-cal">${item.calories} kcal</div>
+      </div>`).join('');
+  }
+
+  function resetLog() {
+    if (!confirm('Reset today\'s log?')) return;
+    consumed = { calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0, sugar: 0, sodium: 0 };
+    logItems = [];
+    document.getElementById('limit-banner').style.display = 'none';
+    updateUI(); buildNutrientBars(); updateLog();
+    addMsg('system', '↺ Log has been reset.');
+  }
+
+  function addMsg(type, html) {
+    const el = document.createElement('div');
+    el.className = `msg ${type}`;
+    el.innerHTML = html;
+    document.getElementById('chat-messages').appendChild(el);
+    scrollChat();
+  }
+  let typingEl = null;
+  function showTyping() { typingEl = document.createElement('div'); typingEl.className = 'msg bot typing'; typingEl.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>'; document.getElementById('chat-messages').appendChild(typingEl); scrollChat(); }
+  function removeTyping() { if (typingEl) { typingEl.remove(); typingEl = null; } }
+  function scrollChat() { const c = document.getElementById('chat-messages'); c.scrollTop = c.scrollHeight; }
+</script>
+</body>
+</html>
